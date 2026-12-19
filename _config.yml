@@ -1,19 +1,19 @@
-id: 31
+id: 18
 user: eq19
-span: span-12
+span: span1
 title: eQuantum
 baseurl: /parser
 repository: FeedMapping/parser
-action: FeedMapping/lexer/actions/runs/15335906284
+action: FeedMapping/lexer/actions/runs/50491739822
 description: eQuantum Project - Assign Prime Identity
 
-#debug:
-#  dist: false
-#  compress: true
-#  shortcodes: true
+debug:
+  dist: false
+  compress: true
+  shortcodes: true
 
 lsi: false
-incremental: true
+incremental: false
 highlighter: rouge
 plugins_dir: _plugins
 
@@ -24,22 +24,31 @@ kramdown:
   math_engine: mathjax
   syntax_highlighter: rouge
 
+mathjax:
+  tex:
+    inlineMath:
+      - ["$", "$"]
+      - ["\\(", "\\)"]
+    displayMath:
+      - ["$$", "$$"]
+      - ["\\[", "\\]"]
+  svg:
+    fontCache: "global"
+
 readme_index:
   with_frontmatter: true
 
 exclude:
   - LICENSE
   - vendor/
-  - action.yml  
+  - action.yml
   - Dockerfile
 
 plugins:
-  - jemoji
   - jekyll-gist
   - jekyll-avatar
   - jekyll-mentions
   - jekyll-paginate
-  - jekyll-coffeescript
   - jekyll-readme-index
   - jekyll-default-layout
   - jekyll-relative-links
@@ -48,6 +57,6 @@ plugins:
   - jekyll-optional-front-matter
 
 track:
-  spin: [2, 4]
+  spin: [1, 4]
   pinned: [maps, feed, lexer, parser, syntax, grammar, primify, corpus, depot, build, factory, headings]
   organization: [Chetabahana, FeedMapping, GlobalZones, HybridModels, JunctionTerms, KernelPatterns, MappingSystem, NeuralSystem, ObjectModules, VirtualNetworks, WeakNegative, WeakPositive, ZeroWeak]
