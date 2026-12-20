@@ -122,30 +122,45 @@ echo 'TARGET_REPOSITORY='${TARGET_REPOSITORY} >> ${GITHUB_ENV}
 TARGET_REPO="https://${GITHUB_ACTOR}:${GH_TOKEN}@github.com/${TARGET_REPOSITORY}.git"
 REMOTE_REPO="https://${GITHUB_ACTOR}:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
 
-curl -fsSL "https://api.github.com/users/eq19/events/public" \
-  > "$RUNNER_TEMP/events.json"
+curl -fsSL "https://api.github.com/users/eq19/events/public" > events.json
 
 COMMIT=""
 while IFS=$'\t' read -r repo before head; do
+  # Remove Windows carriage returns and ignore incomplete rows.
+  repo=${repo//$'\r'/}
+  before=${before//$'\r'/}
+  head=${head//$'\r'/}
+
   [[ -z "$repo" || -z "$before" || -z "$head" ]] && continue
+  [[ "$before" =~ ^[0-9a-fA-F]{40}$ && "$head" =~ ^[0-9a-fA-F]{40}$ ]] || continue
 
-  curl -fsSL "https://api.github.com/repos/$repo/compare/$before...$head" \
-    > "$RUNNER_TEMP/compare.json" || continue
+  url="https://api.github.com/repos/${repo}/compare/${before}...${head}"
+  compare_json=$(curl -fsSL "$url") || continue
 
-  msg=$(jq -r '
-    .commits[]?
-    | .commit.message
-    | split("\n")[0]
-    | select(test("update|workflows|pages-build"; "i") | not)
-  ' "$RUNNER_TEMP/compare.json" | head -n 1)
+  # Collect ALL qualifying messages from this push, then pick one at random.
+  mapfile -t msgs < <(
+    jq -r '
+      .commits[]?
+      | .commit.message
+      | split("\n")[0]
+      | select(test("update|workflows|pages-build"; "i") | not)
+      | select(. != "null" and length > 0)
+    ' <<< "$compare_json"
+  )
 
-  if [[ -n "$msg" && "$msg" != "null" ]]; then
-    COMMIT="$msg"
+  if (( ${#msgs[@]} > 0 )); then
+    # Random index in [0, count-1]
+    idx=$(( RANDOM % ${#msgs[@]} ))
+    COMMIT="${msgs[$idx]}"
     break
   fi
-done < <(jq -r '.[] | select(.type == "PushEvent") | [.repo.name, .payload.before, .payload.head] | @tsv' "$RUNNER_TEMP/events.json")
+done < <(
+  jq -r '.[] | select(.type == "PushEvent") |
+    [.repo.name, .payload.before, .payload.head] | @tsv' events.json
+)
 
-printf 'LATEST_COMMIT=%s\n' "${COMMIT:-update by workspace}" >> "$GITHUB_ENV"
+COMMIT="${COMMIT:-update by workspace}"
+printf 'LATEST_COMMIT=%s\n' "$COMMIT" >> "$GITHUB_ENV"
 
 if [[ "${JOBS_ID}" == "1" ]]; then
 
